@@ -8,6 +8,7 @@ body {
     background-color: lavender;
     color: #3c2f5f;
     font-family: 'Brush Script MT', cursive;
+    text-align: center;
 }
 #myCanvas {
     align-content: center;

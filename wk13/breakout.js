@@ -15,6 +15,8 @@ let ballRadius = 15, xPos = canvas.width / 2, yPos = canvas.height / 2;
 //xy move distance. These values are used to move the ball around.
 let xMoveDist = 3, yMoveDist = 3;
 
+
+
 //function that draws the ball on the canvas
 ballRender=()=>{
   ctx.beginPath();
@@ -67,15 +69,6 @@ bricksRender=()=>{
   }
 }
 
-document.addEventListener('keydown', function(e) {
-  if (e === 37) {
-    moveLeft = true;
-  }
-  else if (e === 39) {
-    moveRight = true;
-  }
-})
-
 document.addEventListener('keyup', function(e) {
   if (e === 37) {
     moveLeft = false;
@@ -84,6 +77,19 @@ document.addEventListener('keyup', function(e) {
     moveRight = false;
   }
 });
+
+document.addEventListener('keydown', function(e) {
+  if (e === 37) {
+    moveLeft = true;
+  }
+  else if (e === 39) {
+    moveRight = true;
+  }
+  if (ball.dx === 0 && ball.dy === 0 && e.which === 32) {
+    ball.dx = ball.speed;
+    ball.dy = ball.speed;
+  }
+})
 
 /*
 * draw() can be thought of as our main function.
@@ -97,15 +103,79 @@ document.addEventListener('keyup', function(e) {
 * next time the function is called.
 */
 draw=()=> {
+  requestAnimationFrame(draw);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
   ballRender();
   xPos += xMoveDist;
   yPos += yMoveDist;
   if(xPos > canvas.width - ballRadius) xMoveDist = -xMoveDist;
   if(yPos > canvas.height - ballRadius) yMoveDist = -yMoveDist;
-  paddleRender();
-  bricksRender();
 };
+
+  paddle.x += paddle.dx;
+
+  if (paddle.x < wallSize) {
+    paddle.x = wallSize
+  }
+  else if (paddle.x + brickWidth > canvas.width - wallSize) {
+    paddle.x = canvas.width - wallSize - brickWidth;
+  }
+
+  // move ball by it's velocity
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+
+  // prevent ball from going through walls by changing its velocity
+  // left & right walls
+  if (ball.x < wallSize) {
+    ball.x = wallSize;
+    ball.dx *= -1;
+  }
+  else if (ball.x + ball.width > canvas.width - wallSize) {
+    ball.x = canvas.width - wallSize - ball.width;
+    ball.dx *= -1;
+  }
+  // top wall
+  if (ball.y < wallSize) {
+    ball.y = wallSize;
+    ball.dy *= -1;
+  }
+
+  // reset ball if it goes below the screen
+  if (ball.y > canvas.height) {
+    ball.x = 130;
+    ball.y = 260;
+    ball.dx = 0;
+    ball.dy = 0;
+  }
+
+
+  if (collides(ball, paddle)) {
+    ball.dy *= -1;
+    ball.y = paddle.y - ball.height;
+  }
+
+  for (let i = 0; i < bricks.length; i++) {
+    const brick = bricks[i];
+
+    if (collides(ball, brick)) {
+      // remove brick from the bricks array
+      bricks.splice(i, 1);
+
+      // ball is above or below the brick, change y velocity
+      // account for the balls speed since it will be inside the brick when it
+      // collides
+      if (ball.y + ball.height - ball.speed <= brick.y ||
+          ball.y >= brick.y + brick.height - ball.speed) {
+        ball.dy *= -1;
+      }
+      else {
+        ball.dx *= -1;
+      }
+      break;
+    }
+  }
 
 /*
  * setInterval(func, delay)
@@ -115,5 +185,8 @@ draw=()=> {
  *
  * Try playing around with the refreshRate value.
  */
+
 const refreshRate = 40;
 const intervalID = setInterval(draw, refreshRate);
+
+requestAnimationFrame(draw);
